@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Search - Automated Resume Parser{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Search Parsed Resumes</h1>
+<form class="row g-2 mb-4" method="get">
+    <div class="col-md-10">
+        <input class="form-control form-control-lg" type="search" name="q" value="{{ query }}" placeholder="Search by name, email, skill, education, experience, or file name">
+    </div>
+    <div class="col-md-2 d-grid">
+        <button class="btn btn-primary btn-lg" type="submit">Search</button>
+    </div>
+</form>
+
+{% if query %}
+    <p class="text-secondary">Showing {{ resumes|length }} result{{ "" if resumes|length == 1 else "s" }} for "{{ query }}".</p>
+    {% set latest_resumes = resumes %}
+    {% include "partials/resume_table.html" with context %}
+{% else %}
+    <div class="card shadow-sm">
+        <div class="card-body text-secondary">Enter a search term to find parsed resume records.</div>
+    </div>
+{% endif %}
+{% endblock %}

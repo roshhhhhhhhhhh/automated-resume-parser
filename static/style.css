@@ -1,0 +1,27 @@
+body {
+    background: #f6f8fb;
+}
+
+.navbar-brand {
+    letter-spacing: 0;
+}
+
+.card {
+    border: 0;
+    border-radius: 8px;
+}
+
+.table {
+    background: #fff;
+}
+
+.table-skills {
+    max-width: 320px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.preserve-lines {
+    white-space: pre-line;
+}
