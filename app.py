@@ -3,6 +3,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, url_for
+from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.utils import secure_filename
@@ -23,8 +24,9 @@ def create_app() -> Flask:
     app.config.from_object(Config)
     app.config["UPLOAD_FOLDER"] = str(BASE_DIR / "uploads")
 
-    Path(app.config["UPLOAD_FOLDER"]).mkdir(exist_ok=True)
+    Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
+    CSRFProtect(app)
 
     with app.app_context():
         db.create_all()
@@ -69,8 +71,13 @@ def register_routes(app: Flask) -> None:
             return redirect(url_for("upload_resume"))
 
         original_filename = secure_filename(uploaded_file.filename)
-        stored_filename = make_unique_filename(original_filename)
-        file_path = Path(app.config["UPLOAD_FOLDER"]) / stored_filename
+        if not original_filename:
+            flash("The selected filename is not valid.", "danger")
+            return redirect(url_for("upload_resume"))
+
+        upload_folder = Path(app.config["UPLOAD_FOLDER"])
+        stored_filename = make_unique_filename(original_filename, upload_folder)
+        file_path = upload_folder / stored_filename
 
         try:
             uploaded_file.save(file_path)
@@ -92,12 +99,15 @@ def register_routes(app: Flask) -> None:
             return redirect(url_for("resume_results", resume_id=resume.id))
         except ParserError as exc:
             db.session.rollback()
+            file_path.unlink(missing_ok=True)
             flash(str(exc), "danger")
         except SQLAlchemyError:
             db.session.rollback()
+            file_path.unlink(missing_ok=True)
             flash("The resume was parsed, but saving to the database failed.", "danger")
         except Exception:
             db.session.rollback()
+            file_path.unlink(missing_ok=True)
             flash("An unexpected error occurred while processing the resume.", "danger")
 
         return redirect(url_for("upload_resume"))
@@ -145,12 +155,12 @@ def register_routes(app: Flask) -> None:
         return render_template("search.html", query=query, resumes=resumes)
 
 
-def make_unique_filename(filename: str) -> str:
+def make_unique_filename(filename: str, upload_folder: str | Path) -> str:
     stem, ext = os.path.splitext(filename)
     candidate = filename
     counter = 1
 
-    while (BASE_DIR / "uploads" / candidate).exists():
+    while (Path(upload_folder) / candidate).exists():
         candidate = f"{stem}_{counter}{ext}"
         counter += 1
 
