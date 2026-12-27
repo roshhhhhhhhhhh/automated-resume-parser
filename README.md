@@ -1,90 +1,76 @@
 # Automated Resume Parser
 
-A production-ready Flask application that accepts PDF and DOCX resumes, extracts candidate information, and stores the parsed data in PostgreSQL.
+A Flask application that accepts PDF and DOCX resumes, extracts selected candidate details, and stores parsed records in PostgreSQL. It includes a small server-rendered dashboard for reviewing and searching records.
 
 ## Features
 
-- Upload PDF and DOCX resumes
-- Extract candidate name, email, phone number, skills, education, and experience
-- spaCy-based name detection with regex and section-based fallbacks
-- PostgreSQL persistence through SQLAlchemy
-- Search parsed resumes across candidate details and extracted content
-- Responsive Bootstrap 5 interface with flash messages, cards, and tables
-- Automatic table creation on application startup
+- Upload PDF and DOCX resumes (10 MB request limit).
+- Extract candidate name, email, phone, skills, education, and experience using spaCy and text-based fallbacks.
+- Store parsed fields in PostgreSQL through Flask-SQLAlchemy.
+- Search stored records across candidate details and extracted sections.
+- Use CSRF protection for form submissions.
+- Keep uploaded files out of Git through `.gitignore`.
 
 ## Requirements
 
 - Python 3.11 or newer
 - PostgreSQL
 - pip
+- The spaCy `en_core_web_sm` model is recommended for improved name detection.
 
-## Installation
+## Setup
 
 Create and activate a virtual environment:
 
 ```bash
-python -m venv venv
-venv\Scripts\activate
+python -m venv .venv
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+# macOS/Linux
+source .venv/bin/activate
 ```
 
 Install dependencies:
 
 ```bash
-pip install -r requirements.txt
-```
-
-Install the recommended spaCy English model:
-
-```bash
+python -m pip install -r requirements.txt
 python -m spacy download en_core_web_sm
 ```
 
-The parser will still run without this model by falling back to a blank English pipeline, but candidate-name detection is better with the model installed.
-
-## PostgreSQL Setup
-
-Create the database:
+Create a PostgreSQL database, for example:
 
 ```sql
 CREATE DATABASE resume_parser_db;
 ```
 
-Ensure your PostgreSQL user has permission to connect to and create tables in this database.
-
-## Environment Configuration
-
-Copy the example environment file:
-
-```bash
-copy .env.example .env
-```
-
-Update `.env` with your actual PostgreSQL password and a strong secret key:
+Copy `.env.example` to `.env` and set both values:
 
 ```env
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/resume_parser_db
-SECRET_KEY=change_this_secret
+SECRET_KEY=replace_with_a_long_random_secret
 ```
 
-Credentials are read only from `.env`; they are not hardcoded in the application.
+Use a unique, randomly generated secret key. Do not commit `.env` or real credentials.
 
-## Running the Application
-
-Start the app:
+## Run
 
 ```bash
 python app.py
 ```
 
-Open:
+Open http://127.0.0.1:5000.
 
-```text
-http://127.0.0.1:5000
+The application creates its database table when the app starts. The configured database must be reachable before startup.
+
+## Tests
+
+Run the parser unit tests with:
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
-On startup, SQLAlchemy creates the required `resumes` table automatically if it does not already exist.
-
-## Project Structure
+## Project structure
 
 ```text
 app.py
@@ -94,11 +80,20 @@ utils/parser.py
 templates/
 static/
 uploads/
+tests/
 requirements.txt
 .env.example
 README.md
 ```
 
-## Error Handling
+## Important security and privacy limitations
 
-The application handles unsupported file types, missing uploads, parser failures, and database errors with user-facing flash messages.
+This repository is a learning/demo application, **not a production-ready recruitment system**.
+
+- There is no user authentication or role-based access control. Anyone who can reach the app can view and search stored candidate records.
+- Resume data contains personal information. Run this application only in a trusted local environment unless access control, authorization, retention, and deployment security are added.
+- CSRF protection is enabled for form submissions, but it does not replace authentication or authorization.
+- The parser uses heuristics and may misidentify names, skills, education, or experience. Extracted information should be reviewed by a person.
+- Uploaded resume files are retained after successful parsing in the local `uploads/` directory. Define a retention/deletion policy before using real candidate data.
+- Scanned/image-only PDFs may not yield extractable text; OCR is not included.
+- Database schema creation currently happens at application startup; a migration workflow is not configured.

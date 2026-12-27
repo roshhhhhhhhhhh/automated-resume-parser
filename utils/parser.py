@@ -31,7 +31,7 @@ SECTION_ALIASES = {
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 PHONE_RE = re.compile(
-    r"(?:(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{4})"
+    r"(?<!\d)(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,5}\)?[\s.-]?)?\d{3,5}(?:[\s.-]?\d{2,5}){1,2}(?!\d)"
 )
 
 
@@ -134,7 +134,11 @@ def extract_phone(text: str) -> str:
 
 def extract_skills(text: str) -> str:
     lowered_text = text.lower()
-    detected = {skill.title() if skill != "sql" else "SQL" for skill in SKILL_KEYWORDS if skill in lowered_text}
+    detected = {
+        skill.title() if skill != "sql" else "SQL"
+        for skill in SKILL_KEYWORDS
+        if re.search(r"(?<!\w)" + re.escape(skill) + r"(?!\w)", lowered_text)
+    }
 
     section = extract_section(text, "skills")
     if section:
@@ -168,7 +172,7 @@ def extract_section(text: str, section_name: str) -> str:
     collected = []
     all_headings = tuple(alias for aliases_tuple in SECTION_ALIASES.values() for alias in aliases_tuple)
     for line in lines[start_index:]:
-        if is_heading(line, all_headings) and collected:
+        if is_heading(line, all_headings):
             break
         collected.append(line)
         if len(" ".join(collected)) > 1200:

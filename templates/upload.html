@@ -7,6 +7,7 @@
             <div class="card-body p-4">
                 <h1 class="h3 mb-3">Upload Resume</h1>
                 <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
                         <label for="resume" class="form-label">Resume file</label>
                         <input class="form-control form-control-lg" type="file" id="resume" name="resume" accept=".pdf,.docx" required>
